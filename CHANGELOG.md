@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.4
+
+- **AIOStreams recognises the streams** (upstream [#2](https://github.com/consti75/easynews-ultra/issues/2), [#3](https://github.com/consti75/easynews-ultra/issues/3), [#4](https://github.com/consti75/easynews-ultra/issues/4), [#5](https://github.com/consti75/easynews-ultra/issues/5), thanks to Don-Zee). Streams are marked as Easynews and cached, so "Exclude uncached" no longer removes them all; audio languages carry a country flag (subtitle languages do not, so they are not mistaken for audio); the folder name carries the real resolution and, when the running time fits, the film's year.
+- `CHECK_MS` now defaults to `2000`, because AIOStreams aborts add-ons after 7 seconds by default.
+- This fork publishes a ready-made multi-arch Docker image (`linux/amd64` and `linux/arm64`) at `ghcr.io/viniciusss100/easynews-ultra:latest` on every push to `main`.
+
 ## 1.4.3
 
 - **Fixed: series with the same name were mixed up** ([#1](https://github.com/consti75/easynews-ultra/issues/1), thanks to Don-Zee). "Merlin" from 1998 showed the episodes of the BBC series from 2008. The add-on now looks up other series with the same name and compares the year, the title of the episode and the running time.

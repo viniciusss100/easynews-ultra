@@ -28,7 +28,7 @@ Measured on answers recorded from Easynews in December 2026. The rules of Easyne
 
 ## Run it
 
-Docker, ready-made image for PCs and ARM servers:
+Docker, ready-made public image for PCs and ARM servers (`linux/amd64` and `linux/arm64`, published by GitHub Actions on every push to `main`; no login needed to pull):
 
 ```sh
 docker run -d --name easynews-ultra --restart unless-stopped \
