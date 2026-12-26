@@ -33,13 +33,13 @@ Docker, ready-made image for PCs and ARM servers:
 ```sh
 docker run -d --name easynews-ultra --restart unless-stopped \
   -p 127.0.0.1:7000:7000 -v easynews-ultra:/data \
-  ghcr.io/consti75/easynews-ultra:latest
+  ghcr.io/viniciusss100/easynews-ultra:latest
 ```
 
 or built from source:
 
 ```sh
-git clone https://github.com/consti75/easynews-ultra.git
+git clone https://github.com/viniciusss100/easynews-ultra.git
 cd easynews-ultra
 docker compose up -d --build
 ```
@@ -60,7 +60,7 @@ easynews.example.org {
 }
 ```
 
-In AIOStreams, add the copied address as a custom add-on.
+In AIOStreams, add the copied address as a custom add-on. Streams are marked as Easynews and cached, with audio-language flags, so language and cache filters recognise them. AIOStreams aborts add-ons after 7 seconds by default; if searches time out there, raise its timeout or lower `CHECK_MS`.
 
 ## Settings
 
@@ -73,7 +73,7 @@ In AIOStreams, add the copied address as a custom add-on.
 | `TRUST_PROXY` | `false` | Take the visitor's address from the proxy (last `X-Forwarded-For` entry) |
 | `MAX_PAGES` | `3` | Most pages of 1000 results per search |
 | `CACHE_ENTRIES` | `150` | Searches kept in memory |
-| `CHECK_MS` | `4000` | How long to wait for the check whether files still exist. The rest is checked in the background, `0` turns it off |
+| `CHECK_MS` | `2000` | How long to wait for the check whether files still exist. The rest is checked in the background, `0` turns it off |
 | `PREFETCH` | `true` | Prepare the next episode |
 
 ## Good to know

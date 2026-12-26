@@ -150,10 +150,37 @@ function compare(config) {
   };
 }
 
-/** "⭐ DE · ⭐ EN · RU": chosen languages first and marked. */
+// AIOStreams reads audio languages from country flags in the description, not from
+// codes like "DE". Flags are for audio only: a subtitle flag would make an English
+// file with German subtitles count as German.
+const FLAG = {
+  de: '🇩🇪', en: '🇬🇧', fr: '🇫🇷', es: '🇪🇸', it: '🇮🇹', nl: '🇳🇱', pt: '🇧🇷', pl: '🇵🇱',
+  ru: '🇷🇺', ja: '🇯🇵', ko: '🇰🇷', zh: '🇨🇳', sv: '🇸🇪', da: '🇩🇰', no: '🇳🇴', fi: '🇫🇮',
+  tr: '🇹🇷', cs: '🇨🇿', hu: '🇭🇺', ar: '🇸🇦', hi: '🇮🇳', uk: '🇺🇦', el: '🇬🇷', ro: '🇷🇴',
+  he: '🇮🇱', th: '🇹🇭',
+};
+
+/** "⭐ DE 🇩🇪 · ⭐ EN 🇬🇧 · RU 🇷🇺": chosen languages first and marked. */
 function languageLine(found, chosen) {
-  const mine = chosen.filter(l => found.includes(l)).map(l => `⭐ ${l.toUpperCase()}`);
-  return [...mine, ...found.filter(l => !chosen.includes(l)).map(l => l.toUpperCase())].join(' · ');
+  const label = l => `${l.toUpperCase()}${FLAG[l] ? ` ${FLAG[l]}` : ''}`;
+  const mine = chosen.filter(l => found.includes(l)).map(l => `⭐ ${label(l)}`);
+  return [...mine, ...found.filter(l => !chosen.includes(l)).map(label)].join(' · ');
+}
+
+/**
+ * AIOStreams parses resolution and year from filename/folderName only. When the name
+ * lacks them but Easynews/the match knows them, folderName carries the missing facts:
+ * the real resolution (only when width/height are known, never the 480p guess) and,
+ * for a movie, the requested year when the running time fits like in match.js.
+ */
+function folderName(file, filename, want) {
+  const base = filename.replace(/\.[^.]+$/, '');
+  const extra = [];
+  if ((file.width || file.height) && !/\b(?:2160|1080|720|576|480)[pi]\b|\b(?:4k|uhd)\b/i.test(base)) extra.push(file.res);
+  const runtimeFits = want?.seconds && file.seconds
+    ? Math.abs(file.seconds - want.seconds) <= Math.max(want.seconds * 0.12, 420) : false;
+  if (want?.type === 'movie' && want.year && runtimeFits && !/\b(?:19|20)\d{2}\b/.test(base)) extra.push(want.year);
+  return extra.length ? `${base} ${extra.join(' ')}` : undefined;
 }
 
 /** Same name and same size: a repost of the identical file. */
@@ -223,7 +250,8 @@ export async function findFiles(config, type, id, report = {}) {
   }).sort(compare(config));
 
   const checkStarted = Date.now();
-  const budget = Number(process.env.CHECK_MS ?? 4000);
+  // AIOStreams aborts add-ons after 7 s by default, so do not spend most of it checking.
+  const budget = Number(process.env.CHECK_MS ?? 2000);
   if (budget > 0) await checkFiles(config, wanted, budget);
   report.checkMs = Date.now() - checkStarted;
   const gone = wanted.filter(f => known(f) === false);
@@ -246,7 +274,7 @@ export async function findFiles(config, type, id, report = {}) {
   return { want, files: shown };
 }
 
-export function toStream(file, base, chosen = []) {
+export function toStream(file, base, chosen = [], want) {
   const d = details(`${file.label} ${file.name}`, file);
   const line = (...parts) => parts.filter(Boolean).join(' · ');
   const mbit = file.seconds ? `${((file.size * 8) / file.seconds / 1e6).toFixed(1)} Mbit/s` : '';
@@ -264,7 +292,12 @@ export function toStream(file, base, chosen = []) {
     url: `${base}/play/${path}`,
     behaviorHints: {
       notWebReady: true,
+      // Easynews files play instantly. Without this AIOStreams marks them uncached
+      // and "Exclude uncached" removes every stream.
+      service: 'easynews',
+      cached: true,
       filename,
+      folderName: folderName(file, filename, want),
       videoSize: file.size || undefined,
       bingeGroup: ['easynews-ultra', file.res, d.source, d.video, file.languages[0]].filter(Boolean).join('|'),
     },

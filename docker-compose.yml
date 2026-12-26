@@ -1,6 +1,7 @@
 services:
   easynews-ultra:
-    build: .
+    image: ghcr.io/viniciusss100/easynews-ultra:latest
+    # build: . # uncomment to build from source instead
     container_name: easynews-ultra
     restart: unless-stopped
     ports:

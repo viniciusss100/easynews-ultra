@@ -83,7 +83,7 @@ async function streams(config, type, id, base) {
     // Usually the next episode follows, so its search can be ready by then.
     setTimeout(() => findFiles(config, kind, want.next).catch(() => {}), 8000).unref();
   }
-  return { streams: files.map(f => toStream(f, base, config.languages)), cacheMaxAge: files.length && !report.unchecked && !report.incomplete ? 3600 : 60, staleRevalidate: 86_400 };
+  return { streams: files.map(f => toStream(f, base, config.languages, want)), cacheMaxAge: files.length && !report.unchecked && !report.incomplete ? 3600 : 60, staleRevalidate: 86_400 };
 }
 
 /** The address for the player. Files that are gone are replaced by the next best one in the same language. */
@@ -124,12 +124,12 @@ async function api(req, res, path) {
     if (!/^(?:tt\d+|tmdb:\d+|kitsu:\d+)(?::\d+){0,2}$/.test(id)) return send(res, 400, { error: 'id' });
     const report = {};
     const type = id.split(':').length > (id.startsWith('tt') ? 1 : 2) ? 'series' : 'movie';
-    const { files } = await findFiles(config, type, id, report);
+    const { want, files } = await findFiles(config, type, id, report);
     // Ask Easynews for the first byte of some files, so broken links show up here.
     const sample = files.slice(0, 10);
     const checks = await Promise.all(sample.map(f => resolve(config, { farm: f.farm, port: f.port, sig: f.sig, file: f.hash + f.ext, name: f.name + f.ext }).then(r => r.how, e => e.message)));
     report.playable = { checked: sample.length, working: checks.filter(c => c === 'ok' || c === 'renewed').length, results: checks };
-    return send(res, 200, { ...report, files: files.slice(0, 40).map(f => { const s = toStream(f, '', config.languages); return { name: s.name, description: s.description }; }) });
+    return send(res, 200, { ...report, files: files.slice(0, 40).map(f => { const s = toStream(f, '', config.languages, want); return { name: s.name, description: s.description }; }) });
   }
   return send(res, 404, { error: 'not found' });
 }
