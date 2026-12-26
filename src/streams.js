@@ -2,6 +2,7 @@ import { Cache } from './cache.js';
 import { PAGE_SIZE, checkFiles, known, search } from './easynews.js';
 import { lookup } from './meta.js';
 import { episodeTag, matchFile } from './match.js';
+import { ptEvidence } from './ptaudio.js';
 
 const pad = n => String(n).padStart(2, '0');
 
@@ -93,11 +94,27 @@ const NAME_LANG = [
   ['de', /\b(?:german|deutsch)\b/i], ['fr', /\b(?:french|truefrench|vff|vfq|vfi|vf2)\b/i],
   ['es', /\b(?:spanish|castellano)\b/i], ['it', /\b(?:italian|ita)\b/i], ['nl', /\b(?:dutch)\b/i], ['ru', /\b(?:russian|rus)\b/i],
 ];
-/** Tracks are often labelled wrong or not at all, so the release name adds to them. */
+/**
+ * Tracks are often labelled wrong or not at all, so the release name adds to
+ * them. Portuguese is stricter (BackupAio rules, see ptaudio.js): known
+ * audio tracks are measured from the file and stay authoritative, so the
+ * name only proves Portuguese audio when no track is labelled. A loose
+ * PT-BR marker, bare Dual/Multi or a Brazilian group alone never counts,
+ * and declared subtitles are subtitles, not dubbed audio.
+ */
 export function languagesOf(file, label) {
   const audio = two(file.audio);
   for (const [code, re] of NAME_LANG) if (!audio.includes(code) && re.test(label.replace(/_/g, ' '))) audio.push(code);
+  const tracksKnown = audio.some(c => c !== 'mul');
+  if (!tracksKnown && !audio.includes('pt') && ptEvidence(label) === 'audio') audio.push('pt');
   return audio;
+}
+
+/** Portuguese subtitles declared in the name, when no subtitle track is labelled. */
+export function subtitlesOf(file, label) {
+  const subs = two(file.subs);
+  if (!subs.length && ptEvidence(label) === 'legenda') subs.push('pt');
+  return subs;
 }
 
 export function details(label, file) {
@@ -239,7 +256,8 @@ export async function findFiles(config, type, id, report = {}) {
         rejected[m.why] = (rejected[m.why] ?? 0) + 1;
         continue;
       }
-      matched.push({ ...file, farm, port, label: m.label, via: m.via, res: resolution(file), languages: languagesOf(file, `${m.label} ${file.name}`) });
+      const label = `${m.label} ${file.name}`;
+      matched.push({ ...file, farm, port, label: m.label, via: m.via, res: resolution(file), languages: languagesOf(file, label), subs: subtitlesOf(file, label) });
     }
   }
   const all = unique(matched);

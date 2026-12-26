@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.5
+
+- **Portuguese dubbed audio is recognised from the release name** when Easynews does not label the audio tracks, using the BackupAio patterns: `DUBLADO`, `AUDIO PT-BR`, language-code lists with PT (`pt-BR.ENG`, `EN+PT`), Brazilian groups after `DUAL-`/`MULTI-` (`DUAL-BiOMA`) and `{Tags:...;A=...}` blocks. A loose `PT-BR` marker, bare Dual/Multi or a Brazilian group alone does not count, and `NAO/SEM DUBLADO`, `[LEG]` and `PT-BR.Legendado` stay subtitle-only, without the 🇧🇷 flag. Labelled audio tracks still win over the name. Declared Portuguese subtitles now also show as 💬 PT when no subtitle track is labelled.
+
 ## 1.4.4
 
 - **AIOStreams recognises the streams** (upstream [#2](https://github.com/consti75/easynews-ultra/issues/2), [#3](https://github.com/consti75/easynews-ultra/issues/3), [#4](https://github.com/consti75/easynews-ultra/issues/4), [#5](https://github.com/consti75/easynews-ultra/issues/5), thanks to Don-Zee). Streams are marked as Easynews and cached, so "Exclude uncached" no longer removes them all; audio languages carry a country flag (subtitle languages do not, so they are not mistaken for audio); the folder name carries the real resolution and, when the running time fits, the film's year.
