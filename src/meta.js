@@ -20,7 +20,10 @@ async function wikidata(query) {
   return json.results.bindings;
 }
 
-const TITLE_LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pt', 'pl', 'sv', 'da', 'mul'];
+const TITLE_LANGS = ['en', 'de', 'fr', 'es', 'it', 'nl', 'pt', 'pt-br', 'pl', 'sv', 'da', 'mul'];
+
+/** Wikidata may label a Brazilian title pt-br; the settings only know pt. */
+const baseLang = lang => (lang === 'pt-br' ? 'pt' : lang);
 
 /** Translated titles, original title and aliases. Free, no API key. */
 function translations(imdb) {
@@ -100,7 +103,7 @@ const latin = title => /^[\p{Script=Latin}\p{N}\p{P}\p{S}\p{Z}]+$/u.test(title);
 /** Orders titles by usefulness: main title, original, the user's languages, the rest. */
 export function pickTitles(main, rows, languages) {
   const rank = r => {
-    const mine = languages.indexOf(r.lang);
+    const mine = languages.indexOf(baseLang(r.lang));
     if (r.kind === 'original') return 0;
     if (r.kind === 'label') return mine >= 0 ? 1 + mine : r.lang === 'en' ? 1 : 20;
     return mine >= 0 ? 10 + mine : r.lang === 'en' || r.lang === 'mul' ? 18 : 40;
@@ -179,7 +182,7 @@ export async function lookup(type, id, languages = []) {
   const titles = pickTitles(base.name, rows, languages);
   return {
     id, type, imdb, anime, season, episode, titles, incomplete,
-    localTitles: titles.filter(t => t === base.name || rows.some(r => r.title === t && r.kind === 'label' && languages.includes(r.lang))),
+    localTitles: titles.filter(t => t === base.name || rows.some(r => r.title === t && r.kind === 'label' && languages.includes(baseLang(r.lang)))),
     name: base.name,
     forms: titleForms(titles),
     loose: looseForms(titles),
